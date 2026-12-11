@@ -14,18 +14,18 @@
 library(magpie4)
 library(magclass)
 
-version <- "EUCDR-23"
+version <- "EUCDR-25"
 
 # Load start_run(cfg) function which is needed to start MAgPIE runs
 source("scripts/start_functions.R")
 source("config/default.cfg")
 
-### input data: rev4.138+new4p139, two families (h12 and FSEC)
+### input data: rev4.140, two families (h12 and FSEC)
 inputSets <- c(H12 = "h12", FSEC = "FSEC")
-# LPJmL ssp245 run (all mitigation scenarios here are SSP2-based)
-cellularSsp245 <- function(fam) {
-  paste0("rev4.138+new4p139_", fam,
-         "_1b5c3817_cellularmagpie_c200_MRI-ESM2-0-ssp245_lpjml-8e6c5eb1.tgz")
+# LPJmL ssp126 run (all mitigation scenarios here are SSP2-based with RCP26 GST)
+cellularSsp126 <- function(fam) {
+  paste0("rev4.140_", fam,
+         "_6819938d_cellularmagpie_c200_MRI-ESM2-0-ssp126_lpjml-8e6c5eb1.tgz")
 }
 
 ### REMIND version for pollutant prices and 2nd generation bioenergy demand
@@ -40,6 +40,10 @@ if (remindVersion == "R34M410") {
               deg2 = "R36M414-SSP2-PkBudg1000",
               deg15 = "R36M414-SSP2-PkBudg750")
 } else {stop("unknown remindVersion")}
+
+### calibration: regionalisation specific, must match the input family
+calibration <- c(h12 = "calibration_H12_FAO_penalties_30Oct26.tgz",
+                 FSEC = "calibration_FSEC_penalties_30Oct26.tgz")
 
 EU_countries <- c("ALA", "AUT", "BEL", "BGR", "CYP", "CZE", "DEU", "DNK", "ESP",
                   "EST", "FIN", "FRA", "FRO", "GBR", "GGY", "GIB", "GRC", "HRV",
@@ -82,12 +86,6 @@ bcScen    <- c(bcZero = 0,  bcLow = 325,    bcHigh = 650,   bcTwic = 1300)  # 32
 cdrSet    <- c("eu")
 tradeScen <- c(bilateral = "selfsuff_reduced_bilateral22")
 
-# for bilateral trade cropping pattern differ a lot, so residues for 2nd BE drive demand for crops
-# for now switch them off!
-cfg$gms$c60_res_2ndgenBE_dem <- "off"
-# residues diverted to biochar fully replaced by dedicated crops -> bioenergy stays as before
-cfg$gms$s60_res_substitution_factor <- 1
-
 mitiPrice <- c(npi = "npi", "2deg" = "deg2", "1p5deg" = "deg15")
 
 .title <- function(version = NULL, inp = NULL, miti = NULL, agf = NULL, scm = NULL, bc = NULL, trd = NULL){
@@ -100,23 +98,31 @@ for (inp in names(inputSets)){
   # FSEC regionalisation excludes the UK from EUR, H12 includes it
   cdrRegions <- list(glo = all_iso_countries,
                      eu = if (inp == "FSEC") EU_countries_noUK else EU_countries)
-  cfg$input["regional"]   <- paste0("rev4.138+new4p139_", fam, "_magpie.tgz")
-  cfg$input["cellular"]   <- cellularSsp245(fam)
-  cfg$input["validation"] <- paste0("rev4.138+new4p139_", fam, "_92e02314_validation.tgz")
-
   for(scen in miti){
     for (cdrReg in cdrSet){
       for (trd in names(tradeScen)){
 
         # mitigation scenario: SSP2-based, prices from selected REMIND version
         if (scen == "npi") {
-          cfg <- gms::setScenario(cfg, c("SSP2", "NPI", "rcp2p6"))
+          cfg <- gms::setScenario(cfg, c("SSP2", "NPI"))
         } else if (scen %in% c("2deg", "1p5deg")) {
-          cfg <- gms::setScenario(cfg, c("SSP2", "NDC", "rcp2p6"))
+          cfg <- gms::setScenario(cfg, c("SSP2", "NDC"))
         } else {stop("wrong miti setup")}
+        # RCP26 GST: LPJmL ssp126 and land carbon sink RCP26
+        cfg$gms$c52_land_carbon_sink_rcp <- "RCP26"
+        # input family is fixed per regionalisation, set it after setScenario
+        cfg$input["regional"]    <- paste0("rev4.140_", fam, "_magpie.tgz")
+        cfg$input["cellular"]    <- cellularSsp126(fam)
+        cfg$input["validation"]  <- paste0("rev4.140_", fam, "_92e02314_validation.tgz")
+        cfg$input["calibration"] <- calibration[fam]
         cfg$gms$c56_mute_ghgprices_until <- "y2030"
         cfg$gms$c56_pollutant_prices <- prices[mitiPrice[scen]]
         cfg$gms$c60_2ndgen_biodem    <- prices[mitiPrice[scen]]
+        # for bilateral trade cropping pattern differ a lot, so residues for 2nd BE drive
+        # demand for crops -> switched off! Must stay after setScenario, SSP2 sets it to ssp2
+        cfg$gms$c60_res_2ndgenBE_dem <- "off"
+        # residues diverted to biochar fully replaced by dedicated crops -> bioenergy stays as before
+        cfg$gms$s60_res_substitution_factor <- 1
 
         .startRun <- function(agf, scm, bc) {
           cfg$gms$trade              <- tradeScen[trd]
