@@ -187,7 +187,7 @@ $offlisting
 
 $setglobal c_timesteps  coup2100
 $setglobal c_past  till_2015
-$setglobal c_title  default
+$setglobal c_title  BC_PR63_PkBudg650_bcStyl
 
 scalars
 s_use_gdx   use of gdx files                                       / 0 /
@@ -250,7 +250,7 @@ $setglobal som  cellpool_jan23
 
 $setglobal bioenergy  1st2ndgen_biomass_dec24
 $setglobal material  exo_flexreg_apr16
-$setglobal biochar  off
+$setglobal biochar  exo_oct26
 $setglobal livestock  fbask_jan16
 
 $setglobal disagg_lvst  foragebased_jul23
