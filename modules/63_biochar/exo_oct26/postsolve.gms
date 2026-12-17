@@ -5,6 +5,12 @@
 *** |  MAgPIE License Exception, version 1.0 (see LICENSE file).
 *** |  Contact: magpie@pik-potsdam.de
 
+* The stock per area is derived from the solved stock mass and the land area
+* of this time step (it is not a degree of freedom of the optimization).
+v63_biochar_stock_area.l(j,bcland63)$(vm_land.l(j,bcland63) > 0) =
+    v63_biochar_stock_mass.l(j,bcland63) / vm_land.l(j,bcland63);
+v63_biochar_stock_area.l(j,bcland63)$(vm_land.l(j,bcland63) <= 0) = 0;
+
 * Biochar soil stocks per area are transferred to the next timestep as
 * boundary stocks, without decay. The decay is applied in the next solve,
 * using the time elapsed since this solve. Clusters whose area left the land

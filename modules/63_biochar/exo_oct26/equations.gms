@@ -146,9 +146,11 @@ q63_biochar_app_rate_limit(j2,bcland63) ..
 
 
 *' Cumulate biochar application per area is capped by a maximum biochar soil stock.
+*' As the stock per area is not a degree of freedom of the optimization in this
+*' realization, the cap is imposed on the stock mass directly.
 q63_biochar_stock_limit(j2,bcland63) ..
-      v63_biochar_stock_area(j2,bcland63) =l=
-          i63_max_biochar_stock_area(j2,bcland63)
+      v63_biochar_stock_mass(j2,bcland63) =l=
+          i63_max_biochar_stock_area(j2,bcland63) * vm_land(j2,bcland63)
           ;
 
 
@@ -167,12 +169,13 @@ q63_biochar_stock_mass(j2,bcland63) ..
           ;
 
 
-*' The biochar soil stock per area follows from the biochar soil stock mass
-*' and the land area of the current timestep.
+*' The biochar soil stock per area is not a degree of freedom of the
+*' optimization: its level is set in postsolve as stock mass divided by land
+*' area, for reporting and for the stock carry to the next timestep. This row
+*' only keeps the variable defined within the model.
 q63_biochar_stock_area(j2,bcland63) ..
-      v63_biochar_stock_area(j2,bcland63) * vm_land(j2,bcland63) =e=
-          v63_biochar_stock_mass(j2,bcland63)
-          ;
+      v63_biochar_stock_area(j2,bcland63) =e= 0
+      ;
 
 
 *' The yield response to the biochar soil stock is represented by a
@@ -180,11 +183,14 @@ q63_biochar_stock_area(j2,bcland63) ..
 *' `y_response = 1 + y_max * BC_stock / (BC_stock + y_k)`,
 *' where `y_max` is the maximum achievable relative yield gain (`i63_yield_response_max`)
 *' and `y_k` is the biochar stock level at which half the maximum gain is realized
-*' (`i63_yield_response_k`).
+*' (`i63_yield_response_k`). The equation is written for the stock mass, i.e.
+*' multiplied through by the land area: this is identical to the formulation
+*' above for positive land area and vacuous where the land area is zero.
 q63_yld_response_biochar(j2) ..
       (vm_yld_response_biochar(j2) - 1)
-      * (v63_biochar_stock_area(j2,"crop") + i63_yield_response_k(j2)) =e=
-          i63_yield_response_max(j2) * v63_biochar_stock_area(j2,"crop")
+      * (v63_biochar_stock_mass(j2,"crop")
+         + i63_yield_response_k(j2) * vm_land(j2,"crop")) =e=
+          i63_yield_response_max(j2) * v63_biochar_stock_mass(j2,"crop")
           ;
 
 

@@ -8,3 +8,15 @@
 
 * Calculate decay of biochar soil stocks over time, depending on the time-step m_timestep_length
 p63_biochar_stock_decay_step(t) = s63_biochar_stock_decay_yr**m_timestep_length;
+
+*' Start values for the first time step: with a zero biochar soil stock, the
+*' yield response to biochar (q63_yld_response_biochar) equals one, and zero
+*' carried stock times land area equals zero stock mass. Without these start
+*' values, all levels start at zero, which violates the yield response
+*' equation at the starting point and can keep the solver from finding a
+*' feasible solution. Later time steps are warm started from the previous
+*' solution.
+if(ord(t) = 1,
+  vm_yld_response_biochar.l(j) = 1;
+  v63_biochar_stock_mass.l(j,bcland63) = pc63_biochar_stock_area(j,bcland63) * vm_land.l(j,bcland63);
+);
