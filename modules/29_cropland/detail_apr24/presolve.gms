@@ -73,10 +73,8 @@ v29_treecover.l(j,ac) = p29_treecover(t,j,ac);
 * Target calculation, depending on s29_treecover_mode:
 *   s29_treecover_mode = 0: share target, applied to current cropland area in the
 *                           equation (original behaviour)
-*   s29_treecover_mode = 1: absolute area target, reference area selected by
-*                           s29_treecover_reference_year
-*     s29_treecover_reference_year = -1: Use previous timestep cropland area (dynamic mode)
-*     s29_treecover_reference_year > 0:  Use fixed reference year cropland area (fixed year mode)
+*   s29_treecover_mode = 1: absolute area target, the reference area is the
+*                           cropland area of the year s29_treecover_reference_year
 * The absolute target decouples the treecover target from current cropland area
 * decisions while allowing spatial flexibility
 if (s29_treecover_mode = 0,
@@ -84,18 +82,11 @@ if (s29_treecover_mode = 0,
     (s29_treecover_target * sum(cell(i,j), p29_country_weight(i))
     + s29_treecover_target_noselect * sum(cell(i,j), 1-p29_country_weight(i)));
 else
-  if (s29_treecover_reference_year <= 0,
-    i29_treecover_target_area(t,j) = i29_treecover_scenario_fader(t) *
-      (s29_treecover_target * sum(cell(i,j), p29_country_weight(i))
-      + s29_treecover_target_noselect * sum(cell(i,j), 1-p29_country_weight(i)))
-      * pcm_land(j,"crop");
-  else
-*   The reference year area for fixed year mode is stored in postsolve
-    i29_treecover_target_area(t,j) = i29_treecover_scenario_fader(t) *
-      (s29_treecover_target * sum(cell(i,j), p29_country_weight(i))
-      + s29_treecover_target_noselect * sum(cell(i,j), 1-p29_country_weight(i)))
-      * p29_land_crop_reference(j);
-  );
+*   The cropland area of the reference year is stored in postsolve
+  i29_treecover_target_area(t,j) = i29_treecover_scenario_fader(t) *
+    (s29_treecover_target * sum(cell(i,j), p29_country_weight(i))
+    + s29_treecover_target_noselect * sum(cell(i,j), 1-p29_country_weight(i)))
+    * p29_land_crop_reference(j);
 );
 
 * calculate treecover share 
@@ -133,29 +124,33 @@ else
 * Fallow land
 * ------------------------------------------------------- 
 
-* if fallow is activated, define fallow penalty scenarios and open bounds.
+* Define fallow penalty scenarios and open bounds. 
 
-if (s29_fallow_max = 0,
-    vm_fallow.fx(j) = 0;
-    v29_fallow_short_missing.fx(j) = 0;
-    v29_fallow_long_missing.fx(j) = 0;
-    i29_fallow_long_penalty(t) = 0;
-    i29_fallow_short_penalty(t) = 0;
+vm_fallow.lo(j) = 0;
+vm_fallow.up(j) = p29_avl_cropland(t,j);
+m_boundfix(vm_fallow,(j));
+
+i29_fallow_long_penalty(t) = (1-i29_fallow_scenario_fader(t)) * s29_fallow_long_penalty +
+                              i29_fallow_scenario_fader(t) * s29_fallow_long_penalty_target;
+i29_fallow_short_penalty(t) = (1-i29_fallow_scenario_fader(t)) * s29_fallow_short_penalty +
+                              i29_fallow_scenario_fader(t) * s29_fallow_short_penalty_target;
+
+* A fixed fallow share ties fallow land to total cropland, so the shortfall below the
+* fallow thresholds is a constant fraction of cropland and cannot be reduced by leaving
+* more land fallow. A penalty would then charge for holding cropland rather than for
+* skipping fallow, so the fallow rules do not apply where the share is fixed. The same
+* condition drops q29_fallow_short and q29_fallow_long from the model; keep the two in
+* step. The penalties above keep their configured values, they are simply not applied.
+if (s29_fallow_fix = 0,
+  v29_fallow_short_missing.lo(j) = 0;
+  v29_fallow_short_missing.up(j) = p29_avl_cropland(t,j);
+  m_boundfix(v29_fallow_short_missing,(j));
+  v29_fallow_long_missing.lo(j) = 0;
+  v29_fallow_long_missing.up(j) = p29_avl_cropland(t,j);
+  m_boundfix(v29_fallow_long_missing,(j));
 else
-    vm_fallow.lo(j) = 0;
-    vm_fallow.up(j) = p29_avl_cropland(t,j);
-    m_boundfix(vm_fallow,(j));
-    v29_fallow_short_missing.lo(j) = 0;
-    v29_fallow_short_missing.up(j) = p29_avl_cropland(t,j);
-    m_boundfix(v29_fallow_short_missing,(j));
-    v29_fallow_long_missing.lo(j) = 0;
-    v29_fallow_long_missing.up(j) = p29_avl_cropland(t,j);
-    m_boundfix(v29_fallow_long_missing,(j));
-
-    i29_fallow_long_penalty(t) = (1-i29_fallow_scenario_fader(t)) * s29_fallow_long_penalty +
-                                  i29_fallow_scenario_fader(t) * s29_fallow_long_penalty_target;
-    i29_fallow_short_penalty(t) = (1-i29_fallow_scenario_fader(t)) * s29_fallow_short_penalty +
-                                  i29_fallow_scenario_fader(t) * s29_fallow_short_penalty_target;
+  v29_fallow_short_missing.fx(j) = 0;
+  v29_fallow_long_missing.fx(j) = 0;
 );
 
 * Update biodiversity value
