@@ -14,7 +14,7 @@
 library(magpie4)
 library(magclass)
 
-version <- "EUCDR-25"
+version <- "EUCDR-26"
 
 # Load start_run(cfg) function which is needed to start MAgPIE runs
 source("scripts/start_functions.R")
@@ -79,17 +79,21 @@ cfg$gms$s63_bcScen_stylized_startyear <- 2025
 cfg$gms$s63_bcScen_stylized_targetyear <- 2050
 cfg$gms$s63_bcScen_stylized_functional_form <- 1
 
-miti      <- c("npi", "2deg", "1p5deg")
+miti      <- c("npi", "2deg")
 agfScen   <- c(agfZero = 0, agfLow = 0.015, agfHigh = 0.03, agfTwic = 0.06) # 1.5%/3%/6% cropland share treecover
 scmScen   <- c(scmZero = 0, scmLow= 0.15,   scmHigh = 0.3,  scmTwic = 0.6)  # 15%/30%/60% cropland SOCM share
-bcScen    <- c(bcZero = 0,  bcLow = 325,    bcHigh = 650,   bcTwic = 1300)  # 325/650/1100 PJ biochar prod
+bcScen    <- c(bcZero = 0,  bcLow = 300,    bcHigh = 600,   bcTwic = 1200)  # biochar energy per year (mio GJ) reached in 2050
+# FALSE: fallow responds to the model; TRUE: fallow share pinned to land initialisation
+# data via s29_fallow_fix (fallow scales with cropland, fallow penalties switched off)
+fallowFix <- c(FALSE, TRUE)
 cdrSet    <- c("eu")
 tradeScen <- c(bilateral = "selfsuff_reduced_bilateral22")
 
 mitiPrice <- c(npi = "npi", "2deg" = "deg2", "1p5deg" = "deg15")
 
-.title <- function(version = NULL, inp = NULL, miti = NULL, agf = NULL, scm = NULL, bc = NULL, trd = NULL){
-  return(paste(version, inp, miti, agf, scm, bc, trd, sep = "_"))
+.title <- function(version = NULL, inp = NULL, miti = NULL, agf = NULL, scm = NULL, bc = NULL, trd = NULL, ff = NULL){
+  ffToken <- if (is.null(ff)) NULL else if (ff) "fallowFixOn" else "fallowFixOff"
+  return(paste(version, inp, miti, agf, scm, bc, trd, ffToken, sep = "_"))
 }
 
 for (inp in names(inputSets)){
@@ -124,10 +128,11 @@ for (inp in names(inputSets)){
         # residues diverted to biochar fully replaced by dedicated crops -> bioenergy stays as before
         cfg$gms$s60_res_substitution_factor <- 1
 
-        .startRun <- function(agf, scm, bc) {
+        .startRun <- function(agf, scm, bc, ff) {
           cfg$gms$trade              <- tradeScen[trd]
           cfg$gms$policy_countries29 <- cdrRegions[[cdrReg]]
           cfg$gms$s29_treecover_target <- agfScen[agf]
+          cfg$gms$s29_fallow_fix     <- as.integer(ff)
 
           cfg$gms$policy_countries59  <- cdrRegions[[cdrReg]]
           cfg$gms$s59_scm_target      <- scmScen[scm]
@@ -135,36 +140,38 @@ for (inp in names(inputSets)){
           cfg$gms$scen_countries63    <- cdrRegions[[cdrReg]]
           cfg$gms$s63_bcScen_stylized_target <- bcScen[bc]
 
-          cfg$title <- .title(version, inp, scen, agf, scm, bc, trd)
+          cfg$title <- .title(version, inp, scen, agf, scm, bc, trd, ff)
           start_run(cfg, codeCheck = FALSE)
         }
 
-        #ZeroZeroZero
-        .startRun("agfZero", "scmZero", "bcZero")
-        #ZeroZeroLow
-        .startRun("agfZero", "scmZero", "bcLow")
-        #ZeroLowZero
-        .startRun("agfZero", "scmLow", "bcZero")
-        #LowZeroZero
-        .startRun("agfLow", "scmZero", "bcZero")
-        #LowLowLow
-        .startRun("agfLow", "scmLow", "bcLow")
-        #ZeroZeroHigh
-        .startRun("agfZero", "scmZero", "bcHigh")
-        #ZeroHighZero
-        .startRun("agfZero", "scmHigh", "bcZero")
-        #HighLowLow
-        .startRun("agfHigh", "scmZero", "bcZero")
-        #HighHighHigh
-        .startRun("agfHigh", "scmHigh", "bcHigh")
-        #TwicTwicTwic
-        .startRun("agfTwic", "scmTwic", "bcTwic")
-        #ZeroZeroTwic
-        .startRun("agfZero", "scmZero", "bcTwic")
-        #ZeroTwicZero
-        .startRun("agfZero", "scmTwic", "bcZero")
-        #TwicZeroZero
-        .startRun("agfTwic", "scmZero", "bcZero")
+        for (ff in fallowFix) {
+          #ZeroZeroZero
+          .startRun("agfZero", "scmZero", "bcZero", ff)
+          #ZeroZeroLow
+          .startRun("agfZero", "scmZero", "bcLow", ff)
+          #ZeroLowZero
+          .startRun("agfZero", "scmLow", "bcZero", ff)
+          #LowZeroZero
+          .startRun("agfLow", "scmZero", "bcZero", ff)
+          #LowLowLow
+          .startRun("agfLow", "scmLow", "bcLow", ff)
+          #ZeroZeroHigh
+          .startRun("agfZero", "scmZero", "bcHigh", ff)
+          #ZeroHighZero
+          .startRun("agfZero", "scmHigh", "bcZero", ff)
+          #HighLowLow
+          .startRun("agfHigh", "scmZero", "bcZero", ff)
+          #HighHighHigh
+          .startRun("agfHigh", "scmHigh", "bcHigh", ff)
+          #TwicTwicTwic
+          .startRun("agfTwic", "scmTwic", "bcTwic", ff)
+          #ZeroZeroTwic
+          .startRun("agfZero", "scmZero", "bcTwic", ff)
+          #ZeroTwicZero
+          .startRun("agfZero", "scmTwic", "bcZero", ff)
+          #TwicZeroZero
+          .startRun("agfTwic", "scmZero", "bcZero", ff)
+        }
 
       }
     }
