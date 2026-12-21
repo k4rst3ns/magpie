@@ -97,6 +97,9 @@ $endif
 * Biochar soil stock per area is initialized, assuming that no biochar was applied
 * before the start of the simulation period.
 pc63_biochar_stock_area(j,bcland63) = 0;
+* The share of land that remains under the same land type is bounded between
+* 0 and 1.
+v63_biochar_land_share.up(j,bcland63) = 1;
 
 * Set biochar application limits according to configuration:
 i63_max_app_rate_area(j,bcland63) = s63_bc_max_app_rate_crop;

@@ -32,6 +32,7 @@ positive variables
  v63_biochar_notapplied_sys_fs(i,bc_tech63,feedstock63)  Regional biochar mass balance term for produced and not applied biochar by system and feedstock (mio. tDM per yr)
 
  v63_biochar_app_rate_area(j,bcland63)                Annual biochar application rate per area on cluster level (tDM per ha per yr)
+ v63_biochar_land_share(j,bcland63)                   Share of the land area of a land type that was already under the same land type in the previous time step (1)
 
  vm_cost_biochar(i)                               Biochar supply chain costs per region (mio. USD17MER per yr)
 ;
@@ -64,6 +65,7 @@ equations
  q63_biochar_app_rate_limit(j,bcland63)               Annual limit for the biochar application rate on land on cluster level (tDM per ha per yr)
  q63_biochar_stock_limit(j,bcland63)                  Cumulative limit for biochar soil stock per area on cluster level (tDM per ha)
  q63_biochar_stock_area(j,bcland63)                   Biochar soil stock per area at cluster level (tDM per ha)
+ q63_biochar_land_share(j,bcland63)                   Land area share that remained under the same land type since the previous time step (1)
  q63_yld_response_biochar(j)                      Yield response determined from biochar soil stock (1)
 
  q63_cost_biochar(i)                              Regional biochar cost accounting
