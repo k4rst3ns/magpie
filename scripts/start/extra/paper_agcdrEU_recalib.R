@@ -6,9 +6,7 @@
 # |  Contact: magpie@pik-potsdam.de
 
 # --------------------------------------------------------
-# description: recalculate land conversion cost calibration
-# factors for the paper_agcdrEU input families (h12, FSEC)
-# and archive them as new calibration tgz files
+# description: new land conversion cost calibration factors for the paper_agcdrEU families
 # --------------------------------------------------------
 
 # The calibration runs GAMS inside this R process (calibrateLandconversion), so submit

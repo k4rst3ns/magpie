@@ -6,9 +6,7 @@
 # |  Contact: magpie@pik-potsdam.de
 
 # --------------------------------------------------------
-# description: agri-CDR runs for EU and global
-# (treecover + SCM + biochar, adapted to single-realization
-#  jan23 with s59_scm_mode and 63_biochar exo_oct26)
+# description: agri-CDR runs for the EU
 # --------------------------------------------------------
 
 library(magpie4)
