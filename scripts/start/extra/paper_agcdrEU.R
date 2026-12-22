@@ -14,7 +14,7 @@
 library(magpie4)
 library(magclass)
 
-version <- "EUCDR-26"
+version <- "EUCDR-27"
 
 # Load start_run(cfg) function which is needed to start MAgPIE runs
 source("scripts/start_functions.R")
@@ -42,8 +42,12 @@ if (remindVersion == "R34M410") {
 } else {stop("unknown remindVersion")}
 
 ### calibration: regionalisation specific, must match the input family
-calibration <- c(h12 = "calibration_H12_FAO_penalties_30Oct26.tgz",
-                 FSEC = "calibration_FSEC_penalties_30Oct26.tgz")
+### land conversion cost factors recalibrated per fallow-fix variant (Dec 2026),
+### f14 yield calibration ships in the Off archives and persists in the checkout
+calibration <- list(h12 = c(fallowFixOff = "calibration_H12_agriCDR_fallowFixOff_21Dec26.tgz",
+                            fallowFixOn  = "calibration_H12_agriCDR_fallowFixOn_22Dec26.tgz"),
+                    FSEC = c(fallowFixOff = "calibration_FSEC_agriCDR_fallowFixOff_22Dec26.tgz",
+                             fallowFixOn  = "calibration_FSEC_agriCDR_fallowFixOn_22Dec26.tgz"))
 
 EU_countries <- c("ALA", "AUT", "BEL", "BGR", "CYP", "CZE", "DEU", "DNK", "ESP",
                   "EST", "FIN", "FRA", "FRO", "GBR", "GGY", "GIB", "GRC", "HRV",
@@ -91,9 +95,11 @@ tradeScen <- c(bilateral = "selfsuff_reduced_bilateral22")
 
 mitiPrice <- c(npi = "npi", "2deg" = "deg2", "1p5deg" = "deg15")
 
-.title <- function(version = NULL, inp = NULL, miti = NULL, agf = NULL, scm = NULL, bc = NULL, trd = NULL, ff = NULL){
+# trade is not part of the title any more (bilateral is the only realization) and GAMS
+# element names are limited to 63 characters, keep the total title length below that
+.title <- function(version = NULL, inp = NULL, miti = NULL, agf = NULL, scm = NULL, bc = NULL, ff = NULL){
   ffToken <- if (is.null(ff)) NULL else if (ff) "fallowFixOn" else "fallowFixOff"
-  return(paste(version, inp, miti, agf, scm, bc, trd, ffToken, sep = "_"))
+  return(paste(version, inp, miti, agf, scm, bc, ffToken, sep = "_"))
 }
 
 for (inp in names(inputSets)){
@@ -118,7 +124,6 @@ for (inp in names(inputSets)){
         cfg$input["regional"]    <- paste0("rev4.140_", fam, "_magpie.tgz")
         cfg$input["cellular"]    <- cellularSsp126(fam)
         cfg$input["validation"]  <- paste0("rev4.140_", fam, "_92e02314_validation.tgz")
-        cfg$input["calibration"] <- calibration[fam]
         cfg$gms$c56_mute_ghgprices_until <- "y2030"
         cfg$gms$c56_pollutant_prices <- prices[mitiPrice[scen]]
         cfg$gms$c60_2ndgen_biodem    <- prices[mitiPrice[scen]]
@@ -129,6 +134,8 @@ for (inp in names(inputSets)){
         cfg$gms$s60_res_substitution_factor <- 1
 
         .startRun <- function(agf, scm, bc, ff) {
+          # calibration archive chosen per fallow-fix variant, madrat deploys it by name
+          cfg$input["calibration"] <- calibration[[fam]][if (ff) "fallowFixOn" else "fallowFixOff"]
           cfg$gms$trade              <- tradeScen[trd]
           cfg$gms$policy_countries29 <- cdrRegions[[cdrReg]]
           cfg$gms$s29_treecover_target <- agfScen[agf]
@@ -140,7 +147,7 @@ for (inp in names(inputSets)){
           cfg$gms$scen_countries63    <- cdrRegions[[cdrReg]]
           cfg$gms$s63_bcScen_stylized_target <- bcScen[bc]
 
-          cfg$title <- .title(version, inp, scen, agf, scm, bc, trd, ff)
+          cfg$title <- .title(version, inp, scen, agf, scm, bc, ff)
           start_run(cfg, codeCheck = FALSE)
         }
 
